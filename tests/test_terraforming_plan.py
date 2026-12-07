@@ -137,6 +137,8 @@ class TerraformingPlanTest(unittest.TestCase):
         result = plan(body, inputs, scenario)
         step = next(step for step in result["steps"] if step["gasId"] == 5)
         self.assertEqual(step["waterOrderMode"], "pressure-unavailable")
+        self.assertEqual(result["terrain"]["reason"], step["waterOrderReason"])
+        self.assertIn("Use fleet alarms for water orders", result["terrain"]["action"])
         self.assertIsNone(step["targetAtm"])
         self.assertIsNone(result["years"])
         self.assertIn("Enable fleet alarms", result["details"])

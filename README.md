@@ -2,11 +2,11 @@
 
 A standalone, offline terraforming planner for **Aurora 4X** on Windows. Open your Aurora save, choose a world and forecast the gas orders needed to reach your colony-cost, water and temperature targets. You enter the orders in the game. The planner opens the save read-only.
 
-## Download v1.0
+## Download v1.1.1
 
-**[Download the Windows x64 app](https://github.com/feygan/aurora-terraforming-planner/releases/download/v1.0/Aurora-Terraforming-Planner-v1.0-Windows-x64.zip)** · **[Read the illustrated PDF user guide](https://github.com/feygan/aurora-terraforming-planner/releases/download/v1.0/Aurora-Terraforming-Planner-v1.0-User-Guide.pdf)**
+**[Download the Windows x64 app](https://github.com/feygan/aurora-terraforming-planner/releases/download/v1.1.1/Aurora-Terraforming-Planner-v1.1.1-Windows-x64.zip)** · **[Read the illustrated PDF user guide](https://github.com/feygan/aurora-terraforming-planner/releases/download/v1.1.1/Aurora-Terraforming-Planner-v1.1.1-User-Guide.pdf)**
 
-The same files are available in the [downloads folder](downloads/).
+The same files are available in the [downloads folder](downloads/). The [v1.0 release](https://github.com/feygan/aurora-terraforming-planner/releases/tag/v1.0) is also available.
 
 1. Extract the whole ZIP and open **AuroraTerraforming.exe**. The app uses an installed copy of Microsoft Edge or Google Chrome for its window. The Python calculation engine is bundled.
 2. Choose **Try an example** to explore the fictional Morrow campaign, or **Open Aurora save** to select your own `AuroraDB.db`, campaign and civilisation.
@@ -18,7 +18,9 @@ The same files are available in the [downloads folder](downloads/).
 - Compare orbital planning points and atmosphere preferences. See the projected colony cost, gas pressures, water coverage, elapsed time and limiting factors.
 - Use the saved colony workforce and orbital capacity, or enter a total number of fully staffed ground facilities to explore a future project.
 - Follow individual gas orders, automatic pressure stops or copyable fleet reminders for timed water stages.
-- Choose a possible final terrain using the forecast conditions and your save's terrain catalogue. Aurora determines the actual terrain as the world changes.
+- Select a final terrain to see its environmental requirements beside the forecast. Check which conditions you can influence with terraforming and which depend on the body. Aurora makes the final terrain selection. If terrain selection is unavailable, the Final terrain card explains why and gives the next step for that world.
+
+In Aurora 3.3.1, a terraforming update that makes another terrain eligible prompts a new selection. The terrain must qualify across the orbit, and the game can select the current terrain again. Aurora 3.3 keeps the current terrain while it remains eligible. [Developer's 3.3.1 patch notes](https://aurora4x.com/t/aurora-v3-3-1-patch-notes-november-14th-2026/1386)
 
 The interface communicates with the local engine on your own PC. All features run without an internet connection, an AI subscription or an API key.
 
@@ -28,7 +30,7 @@ Use Windows x64 with a **full x64 CPython 3.12 installation**, the Windows .NET 
 
 ```powershell
 .\build.ps1 -PythonRoot 'C:\Path\To\Python312'
-Expand-Archive -LiteralPath '.\dist\Aurora-Terraforming-Planner-v1.0-Windows-x64.zip' -DestinationPath '.\dist\unpacked'
+Expand-Archive -LiteralPath '.\dist\Aurora-Terraforming-Planner-v1.1.1-Windows-x64.zip' -DestinationPath '.\dist\unpacked'
 & '.\dist\unpacked\Aurora-Terraforming-Planner\AuroraTerraforming.exe'
 ```
 

@@ -686,6 +686,26 @@ def fully_staffed_ground_output(count, body, snapshot, colony):
     return units * prod(factor for factor in factors.values() if factor is not None), estimated, notes
 
 
+def zero_output_action(body, snapshot, capacity):
+    if capacity["rateAtmPerUnitYear"] <= 0:
+        return "The saved terraforming rate per unit must be positive. Use Refresh from save after the civilisation gains terraforming technology."
+    if capacity["gameSpeed"] <= 0:
+        return "Open a campaign with a positive game-speed modifier. Facilities cannot produce output at this game speed."
+    weight = value_or(snapshot.get("standardGroundFacilityWeight"), 1)
+    if weight <= 0:
+        return "The standard ground facility supplies zero output in this save. Assign working orbital terraformers in Aurora and use Refresh from save."
+    # Aurora truncates fractional facility units. Test the smallest count that can supply a whole unit.
+    minimum = max(1, ceil(1 / weight))
+    site = next((c for c in capacity["colonies"] if c["colonyId"] == capacity["operatingColonyId"]), None)
+    possible, _, _ = fully_staffed_ground_output(minimum, body, snapshot, site)
+    if possible <= 0:
+        return ("The site's modifiers also reduce fully staffed ground facilities to zero. Check Terraforming capacity in the save, "
+                "or assign working orbital terraformers in Aurora and use Refresh from save.")
+    quantity = "a positive count" if minimum == 1 else f"at least {minimum} facilities"
+    return (f"Enter {quantity} in Planned ground facilities and select Calculate plan, "
+            "or use Refresh from save after assigning working terraformers in Aurora.")
+
+
 def capacity(body, snapshot, settings):
     colonies = [colony.copy() for colony in (snapshot.get("colonies") or {}).values()
                 if colony.get("bodyId") == body["bodyId"]]
@@ -1156,7 +1176,6 @@ def plan(body, inputs, request):
     fleet_alarms = request.get("fleetAlarms", request.get("loreEnabled")) is True
     result = {
         "status": "unavailable", "reached": False, "target": targets, "current": None, "projected": None,
-        "terrain": empty_selection(body, "Calculate a feasible final environment to see terrain choices."),
         "steps": [], "years": None, "route": None, "alternatives": [], "effectiveRateAtmPerYear": None,
         "assumptions": [], "orbit": {"mode": targets["orbitMode"], "label": ORBIT_LABELS[targets["orbitMode"]],
                                        "available": False, "selectedPosition": None, "distanceAu": None,
@@ -1167,30 +1186,40 @@ def plan(body, inputs, request):
     has_colony = "bodyId" in body and any(colony.get("bodyId") == body["bodyId"]
                                           for colony in ((inputs or {}).get("colonies") or {}).values())
     blocked = terraforming_block(body, has_colony=has_colony)
+    if blocked:
+        result["terrain"] = empty_selection(body, blocked, "Choose another body with a solid, terraformable surface and at least 0.1 g.")
 
-    def unavailable(message):
+    def unavailable(message, action, *, terrain_reason=None):
         if blocked:
             return result | {"status": "unreachable", "details": blocked,
                              "targetAssessment": {"blockingReasons": [blocked]}}
-        return result | {"details": message}
+        return result | {"details": message, "terrain": empty_selection(body, terrain_reason or message, action)}
 
     if not (inputs and inputs.get("available") and gases):
-        return unavailable("Sync Aurora to load the terraforming technology, species and gas definitions.")
+        return unavailable("Sync Aurora to load the terraforming technology, species and gas definitions.",
+                           "Select Refresh from save. If these records are missing in that save, open a campaign that includes them.",
+                           terrain_reason="Terraforming technology, species or gas definitions are missing.")
     if not complete_tolerances(species):
-        return unavailable("This save does not provide the selected species' complete environmental tolerances.")
+        return unavailable("This save does not provide the selected species' complete environmental tolerances.",
+                           "Open a campaign or select a civilisation with complete environmental tolerances for its species.")
     if any(number(body.get(key)) is None for key in (
         "radiusKm", "gravityEarth", "baseTemperatureC", "surfaceTemperatureC", "atmospherePressureAtm", "hydrospherePercent",
     )) or body["radiusKm"] <= 0 or not 0 <= body["hydrospherePercent"] <= 100:
-        return unavailable("The selected body has incomplete physical survey data.")
+        return unavailable("The selected body has incomplete physical survey data.",
+                           "Choose a body with complete survey readings, or select Refresh from save once Aurora records them.")
     if any(number(inputs.get(key)) is None for key in ("rateAtmPerUnitYear", "gameSpeed")):
-        return unavailable("The save does not provide a terraforming rate and game speed.")
+        return unavailable("The save does not provide a terraforming rate and game speed.",
+                           "Open a save that records the civilisation's terraforming rate and the campaign's game speed.")
     start = saved_state(body, gases)
     if start is None or species["breathingGasId"] not in {gas["gasId"] for gas in gases}:
-        return unavailable("The selected body has incomplete atmospheric composition data.")
+        return unavailable("The selected body has incomplete atmospheric composition data.",
+                           "Choose a body or save with complete gas readings and a catalogue entry for the species' breathing gas.")
     climate = reference_climate(Climate(body, inputs, settings), start, targets)
     result["orbit"] = orbit_manifest(climate)
     if targets["orbitMode"] != "whole-orbit" and not result["orbit"]["available"]:
-        return unavailable("The save is missing the orbital data needed for this planning point. Use Whole orbit to calculate with the available conditions.")
+        return unavailable("The save is missing the orbital data needed for this planning point. Use Whole orbit to calculate with the available conditions.",
+                           "Choose Whole orbit under Orbital planning basis and select Calculate plan.",
+                           terrain_reason="The save lacks the orbital data needed for this planning point.")
     current = climate.metrics(start, measured=True)
     current_projection = climate.metrics(start, measured=True, project_point=True) if climate.point else current
     automatic_hydro = targets["hydroPercent"] is None
@@ -1263,16 +1292,22 @@ def plan(body, inputs, request):
             targets["orbitMode"] != "best-habitability" or current["wholeOrbitColonyCost"] == 0 or rate <= 0):
         return result | {"status": "ready", "reached": True, "details": "The current environment already meets the targets.",
                          "route": "Current atmosphere", "years": 0,
-                         "terrain": terrain_options(climate, start, inputs.get("terrainCatalogue"), measured=True),
+                         "terrain": terrain_options(climate, start, inputs.get("terrainCatalogue"), measured=True, targets=targets),
                          "targetAssessment": target_assessment(current, targets, climate)}
     if rate <= 0:
         message = ("This plan has no terraforming output. Review the planned facility count and the site's output modifiers."
                    if settings["plannedGroundFacilities"] is not None else
                    "The selected site has no active terraforming capacity. Enter a planned facility count or refresh the save after assigning facilities or orbital modules.")
-        return result | {"details": message, "targetAssessment": target_assessment(current, targets, climate, message)}
+        reason = "This plan needs atmospheric changes, but the site's terraforming output is zero."
+        action = zero_output_action(body, inputs, climate.capacity)
+        return result | {"details": message, "terrain": empty_selection(body, reason, action),
+                         "targetAssessment": target_assessment(current, targets, climate, message)}
     if climate.water is None and abs(start.hydro - targets["hydroPercent"]) > HYDRO_TOLERANCE:
         message = "The gas catalogue does not include water vapour, so a change in water coverage cannot be estimated."
-        return result | {"details": message, "targetAssessment": target_assessment(current, targets, climate, message)}
+        action = (f"Set Target water coverage to the current {start.hydro:g}% and select Calculate plan, "
+                  "or open a save with Water Vapour in its gas catalogue.")
+        return result | {"details": message, "terrain": empty_selection(body, message, action),
+                         "targetAssessment": target_assessment(current, targets, climate, message)}
     best = {}
     for candidate in dry_candidates(climate, start, targets):
         dry_table = {gas: round(amount, 6) for gas, amount in candidate.gases.items() if gas != climate.water and amount > EPSILON}
@@ -1292,7 +1327,8 @@ def plan(body, inputs, request):
     ]
     if not estimates:
         message = "No compatible atmosphere could be modelled for this species and body."
-        return result | {"status": "unreachable", "details": message,
+        action = "Try less restrictive planning targets and select Calculate plan, or choose another body."
+        return result | {"status": "unreachable", "details": message, "terrain": empty_selection(body, message, action),
                          "targetAssessment": target_assessment(current, targets, climate, message)}
 
     prefer_automatic = fleet_alarms and body["surfaceTemperatureC"] > climate.vapour_threshold and climate.stays_vapour(start)
@@ -1311,7 +1347,7 @@ def plan(body, inputs, request):
     if currently_meets and not reached:
         return result | {"status": "ready", "reached": True, "details": "The current environment already meets the targets.",
                          "route": "Current atmosphere", "years": 0,
-                         "terrain": terrain_options(climate, start, inputs.get("terrainCatalogue"), measured=True),
+                         "terrain": terrain_options(climate, start, inputs.get("terrainCatalogue"), measured=True, targets=targets),
                          "targetAssessment": target_assessment(current, targets, climate)}
     initial = {"route": "Current atmosphere", "years": 0, "steps": [], "projected": current_projection}, climate, start
     initial_gaps = score(initial[0]["projected"], targets)[1:]
@@ -1326,6 +1362,7 @@ def plan(body, inputs, request):
                               if step.get("waterOrderMode") == "pressure-unavailable"), None)
     if unavailable_index is not None:
         reason = chosen["steps"][unavailable_index]["waterOrderReason"]
+        result["terrain"] = empty_selection(body, reason, "Turn on Use fleet alarms for water orders, then select Calculate plan.")
         detail = f"{reason} Enable fleet alarms to calculate a fleet-message reminder."
         assessment["blockingReasons"].insert(0, detail)
         for step in chosen["steps"][unavailable_index:]:
@@ -1347,7 +1384,7 @@ def plan(body, inputs, request):
     result.update(chosen)
     if unavailable_index is None:
         result["terrain"] = terrain_options(reference, final_state, inputs.get("terrainCatalogue"),
-                                            measured=final_state is start)
+                                            measured=final_state is start, targets=targets)
     result.update(
         status="ready" if reached else "unreachable", reached=reached,
         years=round(chosen["years"], 5) if unavailable_index is None else None,

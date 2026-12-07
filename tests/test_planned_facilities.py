@@ -90,3 +90,17 @@ class PlannedGroundFacilitiesTest(unittest.TestCase):
         for invalid in (-1, 0.5, True, "4", 2**53, float("nan")):
             with self.subTest(value=invalid), self.assertRaises(ArchiveError):
                 plan(world(), snapshot(), {"plannedGroundFacilities": invalid})
+
+    def test_zero_output_explains_whether_the_facility_override_can_help(self):
+        data = snapshot() | {"colonies": {}}
+        body = world()
+        for request in ({}, {"plannedGroundFacilities": 0}):
+            terrain = plan(body, data, request)["terrain"]
+            self.assertFalse(terrain["options"])
+            self.assertIn("output is zero", terrain["reason"])
+            self.assertIn("Planned ground facilities", terrain["action"])
+        for request in ({}, {"plannedGroundFacilities": 100}):
+            terrain = plan(body | {"radiationLevel": 10000}, data, request)["terrain"]
+            self.assertIn("site's modifiers", terrain["action"])
+            self.assertNotIn("Enter a positive count", terrain["action"])
+        self.assertIn("technology", plan(body, data | {"rateAtmPerUnitYear": 0}, {})["terrain"]["action"])

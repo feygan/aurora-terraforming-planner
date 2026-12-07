@@ -1,12 +1,12 @@
-name: Publish Windows v1.0
+name: Publish Windows v1.1.1
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'downloads/Aurora-Terraforming-Planner-v1.0-Windows-x64.zip'
-      - 'downloads/Aurora-Terraforming-Planner-v1.0-User-Guide.pdf'
+      - 'downloads/Aurora-Terraforming-Planner-v1.1.1-Windows-x64.zip'
+      - 'downloads/Aurora-Terraforming-Planner-v1.1.1-User-Guide.pdf'
       - '.github/scripts/publish_v1.py'
       - '.github/workflows/release-v1.yml'
 
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify assets and publish v1.0
+      - name: Verify assets and publish v1.1.1
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/publish_v1.py

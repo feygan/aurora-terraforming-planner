@@ -7,18 +7,30 @@ from pathlib import Path
 import subprocess
 
 
-TAG = "v1.0"
-TITLE = "Aurora Terraforming Planner v1.0"
-NOTES = """Plan Aurora 4X terraforming offline on Windows x64.
+TAG = "v1.1.1"
+TITLE = "Aurora Terraforming Planner v1.1.1"
+NOTES = """Plan Aurora 4X terraforming offline on Windows x64. The Final terrain card now explains why selection is unavailable and what to do next. When a terrain is available, select it to see its environmental requirements and gas orders.
 
 Extract the Windows ZIP and launch `AuroraTerraforming.exe`. Choose **Try an example** to plan for Morrow, or open your local Aurora save. The illustrated PDF guide is bundled with the app and available as a separate download.
 """
-ASSETS = {
-    "Aurora-Terraforming-Planner-v1.0-Windows-x64.zip":
-        "2a0cda545e211fc80afeec0977821d3a3659dcfe570b9b3b8a1569d20b70f4dc",
-    "Aurora-Terraforming-Planner-v1.0-User-Guide.pdf":
-        "4ef3e52703a5c92d5b206bc24abe025d2dc3d4fed18c2ee68e3dca0d4ecf6234",
-}
+ASSET_NAMES = (
+    f"Aurora-Terraforming-Planner-{TAG}-Windows-x64.zip",
+    f"Aurora-Terraforming-Planner-{TAG}-User-Guide.pdf",
+)
+
+
+def release_checksums(folder):
+    expected = {}
+    for line in (folder / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines():
+        digest, name = line.split("  ", 1)
+        if name not in ASSET_NAMES:
+            continue
+        if name in expected or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError(f"Invalid release checksum for {name}")
+        expected[name] = digest
+    if expected.keys() != set(ASSET_NAMES):
+        raise ValueError(f"The checksum file must include both {TAG} downloads")
+    return expected
 
 
 def gh(*args):
@@ -34,7 +46,8 @@ def publish():
     commit = os.environ["GITHUB_SHA"]
     base = f"repos/{repo}"
     folder = Path("downloads")
-    for name, expected in ASSETS.items():
+    checksums = release_checksums(folder)
+    for name, expected in checksums.items():
         if sha256((folder / name).read_bytes()).hexdigest() != expected:
             raise ValueError(f"Local checksum mismatch for {name}")
 
@@ -60,9 +73,9 @@ def publish():
 
     release_url = f"{base}/releases/{release['id']}"
     assets = {item["name"]: item for item in api(f"{release_url}/assets")}
-    if release["draft"] and set(assets) - ASSETS.keys():
+    if release["draft"] and set(assets) - checksums.keys():
         raise ValueError("The existing draft contains additional assets")
-    for name, expected in ASSETS.items():
+    for name, expected in checksums.items():
         if name not in assets:
             if not release["draft"]:
                 raise ValueError(f"The published release is missing {name}")

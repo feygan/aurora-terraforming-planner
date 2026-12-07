@@ -71,7 +71,7 @@
 .terraform-page .table-sort-direction { color: #7db2ad; }
 .terraform-page .terraform-capacity-panel { padding: 12px 18px; }
 .terraform-capacity-panel > summary > span { color: var(--cyan); margin-inline-start: 14px; font-size: 13px; }
-.terraform-page .terraform-terrain { border-inline-start: 3px solid var(--cyan); }
+.terraform-page .terraform-terrain { border-inline-start: 3px solid var(--cyan); align-items: start; }
 .terraform-page .terraform-table caption { padding-block: 10px; }
 @media (min-width: 1000px) {
   .terraform-controls form .terraform-grid-two { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -126,6 +126,56 @@
 
 .terraform-form-note strong { color: var(--text); }
 .terraform-preference { max-width: 30rem; }
+.terraform-terrain-selection,
+.terraform-terrain-guidance { display: grid; min-width: 0; gap: 12px; }
+.terraform-terrain-status {
+  display: grid;
+  gap: 5px;
+  padding: 10px 14px;
+  border-inline-start: 2px solid var(--cyan);
+  background: var(--surface-inset);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.terraform-terrain-status p { margin: 0; }
+.terraform-terrain-status strong { color: var(--cyan); margin-inline-end: 5px; }
+.terraform-terrain-guidance {
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-inset);
+  overflow-wrap: anywhere;
+}
+.terraform-terrain-guidance > h3 { color: var(--cyan); font-size: 17px; }
+.terraform-terrain-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 10px; margin: 0; }
+.terraform-terrain-settings div { padding: 10px 12px; border-inline-start: 2px solid #547f79; background: var(--surface); }
+.terraform-terrain-settings dt { font-size: 12px; color: var(--muted); }
+.terraform-terrain-settings dd { margin: 3px 0 0; }
+.terraform-terrain-settings dd strong { display: block; font-size: 16px; }
+.terraform-terrain-settings dd span { display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; }
+.terraform-terrain-checks { width: 100%; border-collapse: collapse; }
+.terraform-terrain-checks caption,
+.terraform-terrain-orders h4,
+.terraform-terrain-trigger h4 { color: var(--text); text-align: start; font-size: 14px; font-weight: 650; }
+.terraform-terrain-checks th, .terraform-terrain-checks td { padding: 7px 10px 7px 0; text-align: start; vertical-align: top; font-size: 13px; line-height: 1.4; }
+.terraform-terrain-checks thead th { color: var(--muted); font-size: 12px; }
+.terraform-terrain-checks tr { border-bottom: 1px solid var(--line); }
+.terraform-terrain-checks th:last-child, .terraform-terrain-checks td:last-child { padding-inline-end: 0; }
+.terraform-terrain-trigger p,
+.terraform-terrain-orders p, .terraform-terrain-orders li { margin-top: 4px; font-size: 13px; line-height: 1.5; }
+.terraform-terrain-orders ul { margin: 6px 0; padding: 0; list-style: none; }
+.terraform-terrain-orders li { margin: 0; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.terraform-terrain-orders li a { margin-inline-end: 5px; }
+.terraform-terrain-orders li small { display: block; color: var(--muted); font-size: 12px; }
+.terraform-terrain-guidance a { color: var(--cyan); text-underline-offset: 2px; }
+.terraform-step-table :is(tr, caption):target { background: var(--surface-inset); outline: 2px solid var(--cyan); outline-offset: -2px; }
+@media (min-width: 860px) {
+  .terraform-terrain:has(> .terraform-terrain-guidance:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: clamp(18px, 3vw, 40px);
+  }
+}
 .terraform-terrain-description:not(:empty) {
   max-width: 65ch;
   padding-inline-start: 12px;

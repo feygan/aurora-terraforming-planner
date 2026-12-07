@@ -1,5 +1,5 @@
 Aurora Terraforming Planner
-Windows x64 | Version 1.0
+Windows x64 | Version 1.1.1
 
 Starting the planner
 
@@ -9,7 +9,7 @@ Edge or Google Chrome installed on your PC. The calculation engine
 is included. The window and engine communicate only on this PC.
 
 Open "User guide" in the top bar for the illustrated PDF. You can also
-open Aurora-Terraforming-Planner-v1.0-User-Guide.pdf from this folder.
+open Aurora-Terraforming-Planner-v1.1.1-User-Guide.pdf from this folder.
 
 Trying the example
 
@@ -17,7 +17,7 @@ Choose "Try an example" to open a fictional campaign. On Morrow, review
 the initial gas and water orders and the forecast colony cost. Try a water
 coverage target of 35% and a final temperature of 14 degrees Celsius,
 then calculate again. Scroll to "Final terrain (optional)" and select
-Temperate Forest to read the landscape description.
+Temperate Forest and check the environmental settings beside it.
 
 Using your Aurora save
 
@@ -41,8 +41,12 @@ Using your Aurora save
    Enable fleet alarms for a copyable reminder when a water stage calls
    for one.
 5. The final terrain list uses the conditions the forecast reaches.
-   Selecting a terrain previews its landscape. Aurora determines the
-   actual terrain as the world changes.
+   Select a terrain and compare its environmental requirements with
+   the forecast. Make the suggested changes under planning targets,
+   recalculate and enter the resulting orders in Aurora. The game
+   chooses the terrain when it reassesses the body.
+   If the list is unavailable, read the reason and next step on the
+   Final terrain card.
 6. After time passes, save again in Aurora and use "Refresh from save"
    to load the updated readings. The planner opens the game database
    read-only.

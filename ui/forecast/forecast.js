@@ -101,6 +101,44 @@ function valuesMarkup(rows, className = '') {
     `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`;
 }
 
+function terrainOrdersMarkup(steps, gasIds) {
+  const heading = '<h4>Gas orders in Aurora</h4>';
+  if (!steps?.length) return `<div class="terraform-terrain-orders">${heading}<p>The current environment already meets these terrain conditions. This plan calls for no gas order.</p></div>`;
+  const rows = [];
+  steps.forEach((step, index) => {
+    if (!gasIds?.includes(step.gasId) || !['add', 'remove'].includes(step.action)) return;
+    const limit = step.waterOrderMode === 'pressure-unavailable' ? 'No usable pressure cutoff' :
+      Number.isFinite(step.targetAtm) ? 'Maximum Atm ' + maximumAtm(step.targetAtm) : 'Check the order for its stopping point';
+    rows.push(`<li><a href="#terraform-order-${index + 1}">Step ${index + 1}</a>
+      <strong>${step.action === 'add' ? 'Add' : 'Remove'} ${escape(step.gas)}</strong> · ${escape(limit)}${waterCheckpoint(step)}</li>`);
+  });
+  const directions = rows.length ? `<p>In <strong>Economics → Environment</strong>, choose the gas. Tick <strong>Add Gas to Atmosphere</strong> to add it, or clear the box to remove it. <strong>Maximum Atm</strong> is the target pressure for that gas.</p>
+    <ul>${rows.join('')}</ul>` : '<p>This forecast reaches the terrain conditions through the overall atmosphere produced by the plan.</p>';
+  return `<div class="terraform-terrain-orders">${heading}${directions}
+    <p>Follow the <a href="#terraform-orders">complete order sequence</a> to reach the forecast environment.</p></div>`;
+}
+
+function terrainGuidanceMarkup(option, steps) {
+  if (!option) return '';
+  const guidance = option.guidance;
+  const heading = `<h3 id="terraform-terrain-guidance-heading">Environmental settings for ${escape(option.label)}</h3>`;
+  if (!guidance) return `${heading}<p class="terraform-form-note">Environmental requirements are unavailable for this forecast.</p>`;
+  const settings = guidance.settings?.map(setting => `<div><dt>${escape(setting.label)}</dt>
+    <dd><strong>${escape(setting.value)}</strong>${setting.detail ? `<span>${escape(setting.detail)}</span>` : ''}</dd></div>`).join('');
+  const checks = guidance.checks?.map(check => `<tr><th scope="row">${escape(check.label)}</th>
+    <td>${escape(check.required)}</td><td>${escape(check.forecast)}</td></tr>`).join('');
+  return `${heading}
+    ${settings ? `<dl class="terraform-terrain-settings">${settings}</dl>
+      <p class="terraform-form-note">To try a different value, enter it under <a href="#terraform-target-heading">Planning targets</a> and select <strong>Calculate plan</strong> for updated gas orders.</p>` : ''}
+    ${checks ? `<table class="terraform-terrain-checks"><caption>Conditions to check in Aurora</caption>
+      <thead><tr><th scope="col">Condition</th><th scope="col">Required</th><th scope="col">Forecast</th></tr></thead>
+      <tbody>${checks}</tbody></table>` : ''}
+    ${guidance.orbit ? `<p class="terraform-form-note">${escape(guidance.orbit)}</p>` : ''}
+    ${terrainOrdersMarkup(steps, guidance.gasIds)}
+    ${guidance.trigger ? `<div class="terraform-terrain-trigger"><h4>When the terrain can change</h4><p>${escape(guidance.trigger)}</p>
+      <p>Check <strong>Dominant Terrain</strong> under <strong>Economics → Environment</strong> in Aurora after the terraforming update.</p></div>` : ''}`;
+}
+
 function facilityContents(items, scope, sort) {
   const rows = sortRows(items, sort, {
     name: item => item.name, count: item => item.count, unitWeight: item => item.unitWeight,
@@ -388,7 +426,7 @@ function planTable(steps, date, mode) {
   const acrossOrbit = mode === 'whole-orbit' || mode === 'best-habitability';
   const costLabel = acrossOrbit ? 'Highest colony cost across orbit' : mode ? 'Colony cost at planning point' : 'Expected colony cost';
   return `<div class="terraform-table-wrap"><table class="terraform-table terraform-step-table">
-    <caption>Orders to enter in Aurora</caption>
+    <caption id="terraform-orders" tabindex="-1">Orders to enter in Aurora</caption>
     <thead><tr><th scope="col">Step</th><th scope="col">Gas and action</th><th scope="col">Maximum Atm and checkpoints</th>
       <th scope="col">Elapsed</th><th scope="col">${costLabel}</th><th scope="col">Water coverage</th></tr></thead>
     <tbody>${steps.map((step, index) => {
@@ -400,7 +438,7 @@ function planTable(steps, date, mode) {
       const ending = dateLabel(step.finishDate) || dateLabel(date, step.cumulativeYears);
       const cost = acrossOrbit && Object.hasOwn(step.projected ?? {}, 'wholeOrbitColonyCost') ?
         step.projected.wholeOrbitColonyCost : step.projected?.colonyCost;
-      return `<tr><th scope="row">${index + 1}</th><td><strong>${action}</strong>${step.gas ? ` <span>${escape(step.gas)}</span>` : ''}</td>
+      return `<tr id="terraform-order-${index + 1}" tabindex="-1"><th scope="row">${index + 1}</th><td><strong>${action}</strong>${step.gas ? ` <span>${escape(step.gas)}</span>` : ''}</td>
         <td>${limit}${waterCheckpoint(step)}${transfer}</td><td>${amount(step.years, ' years')}${ending ? `<small>${escape(ending)}</small>` : ''}</td>
         <td>${amount(cost)}</td><td>${amount(step.projected?.hydroPercent, '%')}</td></tr>`;
     }).join('')}</tbody></table></div>`;
@@ -535,27 +573,49 @@ export function createTerraformingView({ request }) {
     return !!result && signature === JSON.stringify(input()) && root?.querySelector('[data-terraform-form]')?.matches(':valid');
   }
 
+  function terrainUnavailable(plan, matchesInputs) {
+    if (busy === 'loading') return { reason: 'The planner is reading the selected world.', action: 'Wait for the world data to load.' };
+    if (busy === 'plan') return { reason: 'The final environment is still being calculated.', action: 'Wait for the calculation to finish.' };
+    if (data?.syncRequired) return { reason: 'Terraforming data has not been loaded for this save.', action: 'Select Refresh from save, then calculate the plan.' };
+    const invalid = root.querySelector('[data-terraform-field]:invalid');
+    if (invalid) {
+      const label = invalid.labels?.[0]?.querySelector('span')?.textContent || 'A planning target';
+      if (invalid.name === 'targetCost' && invalid.validity.valueMissing && !invalid.validity.badInput) {
+        return { reason: 'Maximum colony cost is empty.', action: 'Enter a maximum colony cost from 0 to 100, then select Calculate plan.' };
+      }
+      return { reason: `${label} needs a valid value.`, action: `${invalid.validationMessage} Then select Calculate plan.` };
+    }
+    if (failed) return { reason: notice, action: data?.body ? 'Select Calculate plan to try again.' : 'Select Try again under Choose a world.' };
+    if (!result) return { reason: 'This world has no calculated forecast yet.', action: 'Set your planning targets and select Calculate plan.' };
+    if (!matchesInputs) return { reason: 'The planning inputs have changed since the last calculation.', action: 'Select Calculate plan to check the new conditions.' };
+    return {
+      reason: plan?.terrain?.reason || 'No terrain choices are available for this forecast.',
+      action: plan?.terrain?.action || 'Review the forecast and its limits before choosing another target or body.',
+    };
+  }
+
   function terrainPanel() {
-    if (!data?.body || busy === 'loading') return '';
+    if (scope.bodyId == null) return '';
     const matchesInputs = currentResult();
-    const terrain = matchesInputs ? result.plan?.terrain : null;
+    const terrain = !busy && !failed && matchesInputs ? result.plan?.terrain : null;
     const choices = terrain?.options ?? [];
     const selected = choices.find(item => String(item.id) === result?.selectedTerrainId);
-    let help;
-    if (busy === 'plan') help = 'Calculating the final environment…';
-    else if (result && !matchesInputs) help = 'Recalculate the plan to see which terrain fits the new conditions.';
-    else if (!result) help = 'Calculate a terraforming plan to see which terrain its final environment supports.';
-    else help = terrain?.reason || (choices.length ? 'Choose terrain that suits the final forecast and this body’s terrain family. Aurora determines the actual terrain change.' :
-      'Terrain choices are unavailable for this forecast.');
+    const blocked = choices.length ? null : terrainUnavailable(result?.plan, matchesInputs);
     return `<section class="widget terraform-terrain" aria-labelledby="terraform-terrain-heading">
-      <header class="widget-header">${icon('planet', 19)}<h2 id="terraform-terrain-heading">Final terrain (optional)</h2></header>
-      <p class="terraform-form-note" id="terraform-terrain-help">${escape(help)}</p>
-      ${terrain?.currentTerrain ? `<p class="terraform-form-note">Aurora currently records <strong>${escape(terrain.currentTerrain)}</strong>.</p>` : ''}
-      <label class="form-field terraform-preference"><span>Terrain type</span>
-        <select data-terraform-terrain aria-describedby="terraform-terrain-help" ${busy || !choices.length ? 'disabled' : ''}>
-          ${optionsMarkup(choices, selected?.id, 'Choose a terrain type')}
-        </select></label>
-      <p class="terraform-terrain-description" data-terraform-terrain-description role="status">${escape(selected?.description || '')}</p>
+      <div class="terraform-terrain-selection">
+        <header class="widget-header">${icon('planet', 19)}<h2 id="terraform-terrain-heading">Final terrain (optional)</h2></header>
+        ${blocked ? `<div class="terraform-terrain-status" id="terraform-terrain-help" role="status" aria-atomic="true">
+          <p data-terrain-reason>${escape(blocked.reason)}</p>
+          <p data-terrain-action><strong>Next step</strong> ${escape(blocked.action)}</p></div>` :
+          '<p class="terraform-form-note" id="terraform-terrain-help">Choose a terrain to see which environmental settings make it possible on this world.</p>'}
+        ${terrain?.currentTerrain ? `<p class="terraform-form-note">Aurora currently records <strong>${escape(terrain.currentTerrain)}</strong>.</p>` : ''}
+        <label class="form-field terraform-preference"><span>Terrain type</span>
+          <select data-terraform-terrain aria-describedby="terraform-terrain-help" aria-controls="terraform-terrain-guidance" ${blocked ? 'disabled' : ''}>
+            ${optionsMarkup(choices, selected?.id, blocked ? 'Terrain unavailable' : 'Choose a terrain type')}
+          </select></label>
+        <p class="terraform-terrain-description" data-terraform-terrain-description role="status">${escape(selected?.description || '')}</p>
+      </div>
+      <section class="terraform-terrain-guidance" id="terraform-terrain-guidance" aria-labelledby="terraform-terrain-guidance-heading" ${selected ? '' : 'hidden'}>${terrainGuidanceMarkup(selected, result?.plan?.steps)}</section>
     </section>`;
   }
 
@@ -598,7 +658,7 @@ export function createTerraformingView({ request }) {
         ${busy === 'loading' ? '<p role="status" class="terraform-form-note">Reading world data…</p>' : ''}
       </section>
       ${body ? `<section class="widget terraform-controls" aria-labelledby="terraform-target-heading">
-        <header class="widget-header">${icon('sliders', 20)}<h2 id="terraform-target-heading">Planning targets</h2></header>
+        <header class="widget-header">${icon('sliders', 20)}<h2 id="terraform-target-heading" tabindex="-1">Planning targets</h2></header>
         <form data-terraform-form>
           <fieldset ${busy || data.syncRequired ? 'disabled' : ''}><div class="terraform-grid-two">
             ${numericField('targetCost', 'Maximum colony cost', fields.targetCost, 0, 100, { required: true })}
@@ -714,6 +774,9 @@ export function createTerraformingView({ request }) {
       const selected = result.plan?.terrain?.options?.find(item => String(item.id) === control.value);
       result.selectedTerrainId = selected ? String(selected.id) : '';
       root.querySelector('[data-terraform-terrain-description]').textContent = selected?.description || '';
+      const guidance = root.querySelector('#terraform-terrain-guidance');
+      guidance.innerHTML = terrainGuidanceMarkup(selected, result.plan?.steps);
+      guidance.hidden = !selected;
       return;
     }
     if (control.matches('[data-terraform-alarms]')) {
@@ -748,7 +811,12 @@ export function createTerraformingView({ request }) {
     if (!control.matches('[data-terraform-field]')) return;
     if (control.name === 'operatingColonyId' && fields.operatingColonyId !== control.value) fields.plannedGroundFacilities = '';
     fields[control.name] = control.value;
-    if (result) redrawResults();
+    if (failed) {
+      failed = false;
+      notice = '';
+      root.querySelector('[data-terraform-notice]').textContent = '';
+    }
+    redrawResults();
   }
 
   function click(event) {

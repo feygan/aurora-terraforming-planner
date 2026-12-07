@@ -80,6 +80,38 @@ class TerrainForecastTests(unittest.TestCase):
         self.forest["eligibility"]["MinimumOxygen"] = None
         self.assertEqual(self.choices(), [])
 
+    def test_terrain_guidance_distinguishes_the_forecast_from_the_players_targets(self):
+        climate = Climate(self.body, self.inputs, {})
+        result = terrain_options(climate, State(self.gases, 20), self.catalogue, measured=True,
+                                 targets={"hydroPercent": 21, "temperatureC": 6})
+        guide = result["options"][0]["guidance"]
+        settings = {item["label"]: item for item in guide["settings"]}
+        checks = {item["label"]: item for item in guide["checks"]}
+        self.assertEqual(settings["Target water coverage (%)"]["value"], "21%")
+        self.assertEqual(checks["Water coverage"]["forecast"], "20%")
+        self.assertEqual(checks["Oxygen partial pressure"]["required"], "At least 0.025 atm")
+        self.assertEqual(checks["Total atmospheric pressure"]["required"], "At least 0.005 atm")
+        self.assertIn(10, guide["gasIds"])
+
+    def test_low_gravity_gives_no_terrain_recipe(self):
+        self.body["gravityEarth"] = 0.09
+        climate = Climate(self.body, self.inputs, {})
+        result = terrain_options(climate, State(self.gases, 20), self.catalogue, measured=True)
+        self.assertFalse(result["options"])
+        self.assertIn("0.1", result["reason"])
+
+    def test_overlapping_water_ranges_offer_an_interior_target_only_if_it_narrows_the_field(self):
+        self.catalogue["terrains"].append(terrain(6, "Meadow", MinimumHydro=10, MaximumHydro=45))
+        climate = Climate(self.body, self.inputs, {})
+        result = terrain_options(climate, State(self.gases, 35), self.catalogue, measured=True)
+        guides = {choice["label"]: choice["guidance"] for choice in result["options"]}
+        forest = guides["Temperate Forest"]
+        option = next(item for item in forest["settings"] if item["label"] == "Alternative water target")
+        self.assertGreater(float(option["value"].rstrip("%")), 45)
+        self.assertIn("Recalculate", option["detail"])
+        self.assertIn("Dropping competitors alone", forest["trigger"])
+        self.assertIn("Meadow", forest["trigger"])
+
     def test_chosen_plan_uses_achieved_environment_and_preserves_orders(self):
         cold = world() | {key: self.body[key] for key in ("bodyClass", "orbitalPeriodHours", "dominantTerrain",
                                                          "dominantTerrainId", "tectonicActivityCode")}
@@ -91,8 +123,34 @@ class TerrainForecastTests(unittest.TestCase):
         self.assertTrue(result["terrain"]["options"][0]["description"])
         self.assertEqual(result["steps"], baseline["steps"])
         self.assertEqual(result["projected"], baseline["projected"])
-        self.assertIn("Refresh", baseline["terrain"]["reason"])
+        self.assertIn("catalogue", baseline["terrain"]["reason"])
+        self.assertIn("Refresh from save", baseline["terrain"]["action"])
         untouched = deepcopy(cold)
         unavailable = plan(cold, self.inputs | {"available": False}, controls)
         self.assertEqual(unavailable["terrain"]["options"], [])
         self.assertEqual(cold, untouched)
+
+    def test_missing_records_and_fixed_geology_give_separate_actions(self):
+        def forecast():
+            return terrain_options(Climate(self.body, self.inputs, {}), State(self.gases, 20), self.catalogue, measured=True)
+
+        self.body["tectonicActivityCode"] = None
+        missing = forecast()
+        self.assertFalse(missing["options"])
+        self.assertIn("tectonic", missing["reason"])
+        self.assertIn("after Aurora records", missing["action"])
+        self.body["tectonicActivityCode"] = 3
+        self.base["eligibility"]["MaximumTectonics"] = self.forest["eligibility"]["MaximumTectonics"] = 2
+        fixed = forecast()
+        self.assertFalse(fixed["options"])
+        self.assertIn("tectonic", fixed["reason"])
+        self.assertIn("another body", fixed["action"])
+
+    def test_no_match_from_water_alone_names_a_compatible_saved_range(self):
+        self.base["eligibility"]["MinimumHydro"] = 75
+        self.forest["eligibility"]["MinimumHydro"] = 30
+        result = terrain_options(Climate(self.body, self.inputs, {}), State(self.gases, 20), self.catalogue, measured=True)
+        self.assertEqual(result["options"], [])
+        self.assertIn("20%", result["reason"])
+        self.assertIn("Temperate Forest", result["action"])
+        self.assertIn("30% and 100%", result["action"])

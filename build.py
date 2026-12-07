@@ -13,7 +13,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 APP = "Aurora-Terraforming-Planner"
-VERSION = "v1.0"
+VERSION = "v1.1.1"
 GUIDE_NAME = f"{APP}-{VERSION}-User-Guide.pdf"
 ARCHIVE_NAME = f"{APP}-{VERSION}-Windows-x64.zip"
 

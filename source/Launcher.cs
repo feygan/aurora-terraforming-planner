@@ -15,12 +15,12 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Aurora Terraforming Planner")]
 [assembly: System.Reflection.AssemblyProduct("Aurora Terraforming Planner")]
 [assembly: System.Reflection.AssemblyDescription("Offline Aurora 4X terraforming forecasts")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.1.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.1.1")]
 
 internal sealed class LocalPlanner : IDisposable {
-    private const string GuideFile = "Aurora-Terraforming-Planner-v1.0-User-Guide.pdf";
+    private const string GuideFile = "Aurora-Terraforming-Planner-v1.1.1-User-Guide.pdf";
     private readonly string root;
     private readonly string secret;
     private readonly TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
