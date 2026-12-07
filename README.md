@@ -4,9 +4,9 @@ A standalone, offline terraforming planner for **Aurora 4X** on Windows. Open yo
 
 ## Download v1.1.1
 
-**[Download the Windows x64 app](https://github.com/feygan/aurora-terraforming-planner/releases/download/v1.1.1/Aurora-Terraforming-Planner-v1.1.1-Windows-x64.zip)** · **[Read the illustrated PDF user guide](https://github.com/feygan/aurora-terraforming-planner/releases/download/v1.1.1/Aurora-Terraforming-Planner-v1.1.1-User-Guide.pdf)**
+**[Download the Windows x64 app](https://github.com/feygan/aurora-terraforming-planner/releases/download/v1.1.1/Aurora-Terraforming-Planner-v1.1.1-Windows-x64.zip)** · **[Read the complete user guide](docs/user-guide.md)** · **[Download the illustrated PDF](docs/Aurora-Terraforming-Planner-v1.1.1-User-Guide.pdf?raw=1)**
 
-The same files are available in the [downloads folder](downloads/). The [v1.0 release](https://github.com/feygan/aurora-terraforming-planner/releases/tag/v1.0) is also available.
+The v1.1.1 release ZIP includes the original eight-page guide. To open the revised 15-page guide from an existing installation, download the PDF above and replace the file of the same name beside **AuroraTerraforming.exe**. The original release files are also available in the [downloads folder](downloads/). The [v1.0 release](https://github.com/feygan/aurora-terraforming-planner/releases/tag/v1.0) is also available.
 
 1. Extract the whole ZIP and open **AuroraTerraforming.exe**. The app uses an installed copy of Microsoft Edge or Google Chrome for its window. The Python calculation engine is bundled.
 2. Choose **Try an example** to explore the fictional Morrow campaign, or **Open Aurora save** to select your own `AuroraDB.db`, campaign and civilisation.
@@ -26,7 +26,7 @@ The interface communicates with the local engine on your own PC. All features ru
 
 ## Build and run from source
 
-Use Windows x64 with a **full x64 CPython 3.12 installation**, the Windows .NET Framework 4.x C# compiler, and an installed Edge or Chrome browser. The build reads the standard library and DLLs from the Python directory you supply. The checkout includes the guide in `downloads/`.
+Use Windows x64 with a **full x64 CPython 3.12 installation**, the Windows .NET Framework 4.x C# compiler, and an installed Edge or Chrome browser. The build reads the standard library and DLLs from the Python directory you supply. The checkout includes the revised guide in `docs/`. Source builds bundle that PDF.
 
 ```powershell
 .\build.ps1 -PythonRoot 'C:\Path\To\Python312'

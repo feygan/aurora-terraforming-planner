@@ -79,5 +79,5 @@ def build(guide):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--guide", type=Path, default=ROOT / "downloads" / GUIDE_NAME)
+    parser.add_argument("--guide", type=Path, default=ROOT / "docs" / GUIDE_NAME)
     build(parser.parse_args().guide)
