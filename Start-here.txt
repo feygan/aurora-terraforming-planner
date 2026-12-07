@@ -1,0 +1,57 @@
+Aurora Terraforming Planner
+Windows x64 | Version 1.0
+
+Starting the planner
+
+Extract the entire ZIP to a folder on your PC. Open AuroraTerraforming.exe
+from that folder. The launcher opens a dedicated window using Microsoft
+Edge or Google Chrome installed on your PC. The calculation engine
+is included. The window and engine communicate only on this PC.
+
+Open "User guide" in the top bar for the illustrated PDF. You can also
+open Aurora-Terraforming-Planner-v1.0-User-Guide.pdf from this folder.
+
+Trying the example
+
+Choose "Try an example" to open a fictional campaign. On Morrow, review
+the initial gas and water orders and the forecast colony cost. Try a water
+coverage target of 35% and a final temperature of 14 degrees Celsius,
+then calculate again. Scroll to "Final terrain (optional)" and select
+Temperate Forest to read the landscape description.
+
+Using your Aurora save
+
+1. Save your game in Aurora. Choose "Open Aurora save" in the planner
+   and browse to AuroraDB.db in your Aurora folder.
+2. Choose your campaign and civilisation. Load the campaign and select
+   a system, star and body. The body list follows planetary order, with
+   each planet's moons directly below it. Asteroids follow the planets
+   and moons. Comets come last.
+3. Set your target colony cost. You can also set water coverage, final
+   temperature, the orbital planning basis and atmosphere preference.
+   Review the capacity and existing orders for the selected colony.
+   For a future project, enter the total number of standard ground
+   terraforming installations in "Planned ground facilities". The
+   forecast assumes each one is fully staffed and includes the orbital
+   output available at that location. Enter 0 to plan with orbital
+   output alone. Clear the field and recalculate to use the saved
+   facilities and workforce again.
+4. Calculate the plan. Review each gas, direction and pressure cutoff
+   or stage-change condition. Enter the orders yourself in Aurora.
+   Enable fleet alarms for a copyable reminder when a water stage calls
+   for one.
+5. The final terrain list uses the conditions the forecast reaches.
+   Selecting a terrain previews its landscape. Aurora determines the
+   actual terrain as the world changes.
+6. After time passes, save again in Aurora and use "Refresh from save"
+   to load the updated readings. The planner opens the game database
+   read-only.
+
+Project credits
+
+The planner adapts the deterministic calculation engine, save data
+reader, terrain catalogue matching, landscape descriptions and planner
+interface from Galactic Exploration Archive v2.23.0.
+https://github.com/feygan/galactic-exploration-archive/tree/v2.23.0
+
+The bundled Python licence is in runtime/LICENSE.txt.

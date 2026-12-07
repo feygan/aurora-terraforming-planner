@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Aurora Terraforming Planner</title>
+  <link rel="stylesheet" href="./shell.css">
+  <link rel="stylesheet" href="./forecast/forecast.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body class="planner-shell">
+  <a class="skip-link" href="#main">Skip to planner</a>
+  <header class="app-masthead">
+    <div class="masthead-inner">
+      <div class="app-brand"><span class="brand-planet" aria-hidden="true"></span><span><span class="brand-series">Aurora 4X</span><strong>Terraforming Planner <small class="app-version">v1.0</small></strong></span></div>
+      <div class="app-tools"><a class="guide-link" href="./Aurora-Terraforming-Planner-v1.0-User-Guide.pdf" target="_blank" rel="noopener" aria-label="User guide (PDF, opens in a new window)">User guide</a><span class="offline-indicator"><span aria-hidden="true"></span>Offline</span></div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="shell-main">
+    <div id="home" class="home-wrap">
+      <section class="welcome-card" aria-labelledby="welcome-title">
+        <div class="welcome-copy">
+          <h1 id="welcome-title">Choose a campaign</h1>
+          <p>Open an Aurora save to forecast a world's atmosphere, water coverage and colony cost, then work through the terraforming orders in game.</p>
+          <div class="welcome-actions">
+            <button class="shell-button primary" id="open-primary" type="button">Open Aurora save<span aria-hidden="true"> ↗</span></button>
+            <button class="shell-button secondary" id="open-demo" type="button">Try an example</button>
+          </div>
+          <p class="save-hint">Choose <code>AuroraDB.db</code> from your Aurora folder. The planner opens it read-only.</p>
+        </div>
+        <div class="planet-figure" aria-hidden="true"><canvas id="planet-drawing"></canvas></div>
+      </section>
+    </div>
+    <section id="workspace" aria-label="Terraforming workspace" hidden>
+      <header class="session-bar" aria-label="Current save">
+        <div class="session-name">
+          <span class="session-source" id="source-type"></span>
+          <h1 id="session-title" tabindex="-1"></h1>
+          <p id="session-details"></p>
+        </div>
+        <div class="session-actions">
+          <button id="refresh-save" class="shell-button secondary" type="button">Refresh from save</button>
+          <button id="change-save" class="shell-button secondary" type="button">Change save</button>
+        </div>
+      </header>
+      <div id="forecast"></div>
+    </section>
+    <p id="shell-status" class="shell-status" role="status" aria-live="polite"></p>
+  </main>
+  <dialog id="source-dialog" aria-labelledby="source-title">
+    <form id="source-form" class="source-dialog-form">
+      <h2 id="source-title">Choose a civilisation</h2>
+      <p class="file-label" id="source-filename"></p>
+      <label for="game-select">Campaign</label>
+      <select id="game-select" required></select>
+      <label for="race-select">Civilisation</label>
+      <select id="race-select" required></select>
+      <p class="source-feedback" id="source-feedback" role="status" aria-live="polite"></p>
+      <div class="source-actions"><button id="source-cancel" class="shell-button secondary" type="button">Cancel</button><button id="source-submit" class="shell-button primary" type="submit">Load campaign</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
