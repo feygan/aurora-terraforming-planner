@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)][string]$PythonRoot,
-    [string]$Guide = (Join-Path $PSScriptRoot 'downloads\Aurora-Terraforming-Planner-v1.1.1-User-Guide.pdf')
+    [string]$Guide = (Join-Path $PSScriptRoot 'docs\Aurora-Terraforming-Planner-v1.1.1-User-Guide.pdf')
 )
 $ErrorActionPreference = 'Stop'
 $python = Join-Path (Resolve-Path -LiteralPath $PythonRoot).Path 'python.exe'
